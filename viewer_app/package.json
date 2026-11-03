@@ -1,0 +1,47 @@
+{
+  "name": "ifc-volume-calc-viewer",
+  "version": "2.0.0",
+  "private": true,
+  "description": "High-performance GPU-accelerated IFC 3D Viewer & Volume Calculator",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "pack:dir": "npm run build && electron-builder --win --dir",
+    "pack:exe": "npm run build && electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.ifcvolumecalc.viewer",
+    "productName": "IFC_Viewer",
+    "directories": {
+      "output": "../dist_v2"
+    },
+    "win": {
+      "target": "portable",
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "IFC_Viewer_Portable.exe"
+    },
+    "forceCodeSigning": false,
+    "files": [
+      "dist/**/*",
+      "public/**/*",
+      "electron/**/*",
+      "package.json"
+    ]
+  },
+  "dependencies": {
+    "three": "^0.174.0",
+    "web-ifc": "^0.0.78",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "@types/three": "^0.174.0",
+    "electron": "^34.2.0",
+    "electron-builder": "^25.1.8",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0"
+  }
+}

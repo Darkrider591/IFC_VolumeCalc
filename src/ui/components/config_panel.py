@@ -1,6 +1,6 @@
 """
 Configuration toolbar for configuring the summary/pivot table.
-Includes grouping mode selector, search, filters, and export buttons.
+Includes grouping mode selector, search, filters, and export buttons with no emojis.
 """
 from typing import Optional
 from PySide6.QtWidgets import (
@@ -29,12 +29,12 @@ class ConfigPanel(QFrame):
         self.setObjectName("card")
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(12, 10, 12, 10)
-        layout.setSpacing(12)
+        layout.setContentsMargins(12, 8, 12, 8)
+        layout.setSpacing(10)
 
         # 1. Grouping selector
         lbl_group = QLabel("Группировка:")
-        lbl_group.setStyleSheet("font-weight: 600; color: #94A3B8;")
+        lbl_group.setObjectName("configLabel")
         layout.addWidget(lbl_group)
 
         self.grouping_combo = QComboBox()
@@ -47,7 +47,7 @@ class ConfigPanel(QFrame):
 
         # 2. Presence filter
         lbl_filter = QLabel("Фильтр:")
-        lbl_filter.setStyleSheet("font-weight: 600; color: #94A3B8;")
+        lbl_filter.setObjectName("configLabel")
         layout.addWidget(lbl_filter)
 
         self.filter_combo = QComboBox()
@@ -59,28 +59,28 @@ class ConfigPanel(QFrame):
 
         # 3. Search in table
         self.search_input = QLineEdit()
-        self.search_input.setPlaceholderText("🔍 Поиск в таблице...")
+        self.search_input.setPlaceholderText("Поиск в таблице...")
         self.search_input.setClearButtonEnabled(True)
-        self.search_input.setMinimumWidth(180)
+        self.search_input.setMinimumWidth(160)
         self.search_input.textChanged.connect(self.search_changed.emit)
         layout.addWidget(self.search_input)
 
         layout.addStretch()
 
         # 4. Action buttons
-        self.missing_btn = QPushButton("⚠️ Без атрибута")
+        self.missing_btn = QPushButton("Без атрибута")
         self.missing_btn.setObjectName("secondaryBtn")
         self.missing_btn.setToolTip("Посмотреть список элементов с отсутствующим свойством")
         self.missing_btn.clicked.connect(self.show_missing_requested.emit)
         layout.addWidget(self.missing_btn)
 
-        self.export_excel_btn = QPushButton("📊 Экспорт в Excel")
+        self.export_excel_btn = QPushButton("Экспорт в Excel")
         self.export_excel_btn.setObjectName("successBtn")
         self.export_excel_btn.setToolTip("Выгрузить сводную таблицу и дефекты в .xlsx файл")
         self.export_excel_btn.clicked.connect(self.export_excel_requested.emit)
         layout.addWidget(self.export_excel_btn)
 
-        self.export_csv_btn = QPushButton("📄 CSV")
+        self.export_csv_btn = QPushButton("Экспорт в CSV")
         self.export_csv_btn.setObjectName("secondaryBtn")
         self.export_csv_btn.setToolTip("Выгрузить в CSV формат")
         self.export_csv_btn.clicked.connect(self.export_csv_requested.emit)

@@ -3,6 +3,7 @@ Main Application Window for IFC BIM Attribute Parser & Aggregator.
 Coordinates all views, workers, state management, and export actions.
 """
 import os
+import sys
 import subprocess
 from typing import Optional
 from PySide6.QtWidgets import (
@@ -38,6 +39,7 @@ from .components.attribute_selector import AttributeSelector
 from .components.config_panel import ConfigPanel
 from .components.pivot_table_view import PivotTableView
 from .components.missing_elements_view import MissingElementsView
+from .components.gost_calculator_dialog import GostCalculatorDialog
 from .workers.parse_worker import ParseWorker
 from .styles.themes import DARK_THEME, LIGHT_THEME
 
@@ -45,9 +47,18 @@ from .styles.themes import DARK_THEME, LIGHT_THEME
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("IFC_VolumeCalc — Анализ и расчет объемов и атрибутов")
+        self.setWindowTitle("IFC_VolumeCalc v1.5 — Анализ и расчет объемов и атрибутов")
         self.resize(1300, 850)
         self.setMinimumSize(1000, 650)
+
+        # Set Window Icon
+        if getattr(sys, 'frozen', False) and hasattr(sys, '_MEIPASS'):
+            base_dir = sys._MEIPASS
+        else:
+            base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        icon_path = os.path.join(base_dir, "resources", "icon.ico")
+        if os.path.exists(icon_path):
+            self.setWindowIcon(QIcon(icon_path))
 
         # State
         self.is_dark_theme = True
@@ -58,6 +69,7 @@ class MainWindow(QMainWindow):
         self.current_presence_filter: str = "all"
         self.current_table_search: str = ""
         self.parse_worker: Optional[ParseWorker] = None
+        self.gost_calc_dialog: Optional[GostCalculatorDialog] = None
 
         self._setup_ui()
         self._apply_theme()
@@ -74,7 +86,7 @@ class MainWindow(QMainWindow):
         title_box = QVBoxLayout()
         title_box.setSpacing(2)
 
-        app_title = QLabel("IFC_VolumeCalc")
+        app_title = QLabel("IFC_VolumeCalc v1.5")
         app_title.setObjectName("headerTitle")
         title_box.addWidget(app_title)
 
@@ -89,7 +101,12 @@ class MainWindow(QMainWindow):
         self.status_badge.setObjectName("kpiBadgeNeutral")
         header_layout.addWidget(self.status_badge)
 
-        self.theme_btn = QPushButton("🌙 Тёмная тема")
+        self.calc_btn = QPushButton("Калькулятор массы (ГОСТ)")
+        self.calc_btn.setObjectName("primaryBtn")
+        self.calc_btn.clicked.connect(self._open_gost_calc)
+        header_layout.addWidget(self.calc_btn)
+
+        self.theme_btn = QPushButton("Светлая тема")
         self.theme_btn.setObjectName("themeToggleBtn")
         self.theme_btn.clicked.connect(self._toggle_theme)
         header_layout.addWidget(self.theme_btn)
@@ -167,10 +184,10 @@ class MainWindow(QMainWindow):
 
         self.pivot_table = PivotTableView(self)
         self.pivot_table.row_double_clicked.connect(self._on_group_row_double_clicked)
-        self.tabs.addTab(self.pivot_table, "📊 Сводная таблица")
+        self.tabs.addTab(self.pivot_table, "Сводная таблица")
 
         self.missing_view = MissingElementsView(self)
-        self.tabs.addTab(self.missing_view, "⚠️ Элементы без атрибута (QA/QC)")
+        self.tabs.addTab(self.missing_view, "Элементы без атрибута (QA/QC)")
 
         right_layout.addWidget(self.tabs)
         splitter.addWidget(right_panel)
@@ -182,19 +199,32 @@ class MainWindow(QMainWindow):
         # Status Bar
         self.status_bar = QStatusBar()
         self.setStatusBar(self.status_bar)
-        self.status_bar.showMessage("Готов к работе. Перетащите IFC файл модели.")
+        self.status_bar.showMessage("Применена тёмная тема оформления.")
+
+    def _open_gost_calc(self):
+        if self.gost_calc_dialog is None:
+            self.gost_calc_dialog = GostCalculatorDialog(self)
+        theme_qss = DARK_THEME if self.is_dark_theme else LIGHT_THEME
+        self.gost_calc_dialog.setStyleSheet(theme_qss)
+        self.gost_calc_dialog.show()
+        self.gost_calc_dialog.raise_()
+        self.gost_calc_dialog.activateWindow()
 
     def _toggle_theme(self):
         self.is_dark_theme = not self.is_dark_theme
         self._apply_theme()
+        msg = "Применена тёмная тема оформления." if self.is_dark_theme else "Применена светлая тема оформления."
+        self.status_bar.showMessage(msg)
 
     def _apply_theme(self):
-        if self.is_dark_theme:
-            self.setStyleSheet(DARK_THEME)
-            self.theme_btn.setText("☀️ Светлая тема")
-        else:
-            self.setStyleSheet(LIGHT_THEME)
-            self.theme_btn.setText("🌙 Тёмная тема")
+        theme_qss = DARK_THEME if self.is_dark_theme else LIGHT_THEME
+        app = QApplication.instance()
+        if app:
+            app.setStyleSheet(theme_qss)
+        self.setStyleSheet(theme_qss)
+        if self.gost_calc_dialog is not None:
+            self.gost_calc_dialog.setStyleSheet(theme_qss)
+        self.theme_btn.setText("Светлая тема" if self.is_dark_theme else "Тёмная тема")
 
     def _start_parsing(self, file_path: str):
         if not os.path.exists(file_path):

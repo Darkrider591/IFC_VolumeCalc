@@ -298,6 +298,7 @@ class ViewerWindow(QMainWindow):
     def _on_geom_finished(self, geometry: LoadedGeometry):
         self.loaded_geometry = geometry
         self.viewport_3d.load_geometry(geometry)
+        self.viewport_3d.reset_camera()
         self.progress_container.setVisible(False)
         self.status_badge.setText("Модель готова")
         self.status_bar.showMessage(

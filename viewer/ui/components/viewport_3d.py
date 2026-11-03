@@ -77,26 +77,31 @@ class Viewport3D(QFrame):
     # Camera presets
     def reset_camera(self):
         self.plotter.reset_camera()
+        self.plotter.reset_camera_clipping_range()
         self.plotter.render()
 
     def view_isometric(self):
         self.plotter.view_isometric()
         self.plotter.reset_camera()
+        self.plotter.reset_camera_clipping_range()
         self.plotter.render()
 
     def view_top(self):
         self.plotter.view_xy()
         self.plotter.reset_camera()
+        self.plotter.reset_camera_clipping_range()
         self.plotter.render()
 
     def view_front(self):
         self.plotter.view_xz()
         self.plotter.reset_camera()
+        self.plotter.reset_camera_clipping_range()
         self.plotter.render()
 
     def view_left(self):
         self.plotter.view_yz()
         self.plotter.reset_camera()
+        self.plotter.reset_camera_clipping_range()
         self.plotter.render()
 
     # Display toggles

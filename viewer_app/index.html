@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- MANDATORY: Declare support for both light and dark themes per modern web guidance -->
+    <meta name="color-scheme" content="dark light" />
+    <title>IFC_VolumeCalc 3D Viewer</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- 1. Header -->
+      <header>
+        <div class="logo-area">
+          <div class="logo-icon">IFC</div>
+          <div>
+            <div class="app-title">IFC_VolumeCalc 3D Viewer</div>
+            <div class="app-subtitle">GPU-ускоренный WebGL2 / C++ WebAssembly движок</div>
+          </div>
+        </div>
+
+        <div class="nav-actions">
+          <input type="file" id="file-input" accept=".ifc" style="display: none;" />
+          <button class="btn btn-primary" id="btn-open-file">📂 Открыть IFC</button>
+
+          <div class="file-badge" id="file-info-badge" style="display: none;">
+            <span id="badge-filename" style="font-weight: 700;">—</span>
+            <span id="badge-filesize" style="color: var(--text-muted);">—</span>
+            <span id="badge-elements" style="color: #38bdf8;">—</span>
+          </div>
+
+          <button class="btn btn-excel" id="btn-export-excel" disabled>📊 Экспорт в Excel</button>
+          <button class="btn" id="btn-export-csv" disabled>Экспорт в CSV</button>
+        </div>
+      </header>
+
+      <!-- 2. KPI Summary Cards -->
+      <div class="kpi-bar">
+        <div class="kpi-card">
+          <span class="kpi-label">Всего элементов</span>
+          <div class="kpi-value-row">
+            <span class="kpi-value" id="kpi-total">0 шт.</span>
+            <span class="kpi-badge neutral">100%</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-label">С атрибутом</span>
+          <div class="kpi-value-row">
+            <span class="kpi-value" id="kpi-present">0 шт.</span>
+            <span class="kpi-badge positive" id="kpi-present-pct">0.0%</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-label">БЕЗ атрибута (Пропущено)</span>
+          <div class="kpi-value-row">
+            <span class="kpi-value" id="kpi-missing">0 шт.</span>
+            <span class="kpi-badge negative" id="kpi-missing-pct">0.0%</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-label">Сумма значений</span>
+          <div class="kpi-value-row">
+            <span class="kpi-value" id="kpi-sum" style="color: #38bdf8;">—</span>
+            <span class="kpi-badge neutral">Агрегация</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Workspace Grid -->
+      <div class="workspace">
+        <!-- LEFT PANEL: Attributes & Search -->
+        <div class="left-panel">
+          <div class="panel-header">
+            <span>АТРИБУТЫ И СВОЙСТВА</span>
+            <span id="attr-count-label" style="font-weight: 400; color: var(--text-muted);">0 доступно</span>
+          </div>
+          <div style="padding: 8px;">
+            <input type="text" id="attr-search" class="search-input" placeholder="Поиск атрибута или Pset..." />
+          </div>
+          <div class="attr-list" id="attr-list-container">
+            <div style="padding: 16px; text-align: center; color: var(--text-muted); font-size: 12px;">
+              Загрузите IFC файл для просмотра списка атрибутов
+            </div>
+          </div>
+        </div>
+
+        <!-- CENTER: 3D Viewport -->
+        <div class="viewport-center">
+          <div class="viewport-toolbar">
+            <button class="tool-btn" id="tool-iso" title="Изометрический вид">📐 Изометрия</button>
+            <button class="tool-btn" id="tool-top" title="Вид сверху">🔝 Сверху</button>
+            <button class="tool-btn" id="tool-front" title="Вид спереди">🏢 Фасад</button>
+            <button class="tool-btn" id="tool-reset" title="Сбросить камеру">🔄 Сброс</button>
+            <div style="width: 1px; height: 16px; background: rgba(255,255,255,0.2); margin: 0 4px;"></div>
+            <button class="tool-btn" id="tool-xray" title="Прозрачный рентген-режим">👻 Рентген</button>
+            <button class="tool-btn" id="tool-defects" title="Подсветить отсутствующие атрибуты">🚨 Подсветить дефекты</button>
+            <button class="tool-btn" id="tool-show-all" title="Показать все элементы">👁️ Показать всё</button>
+          </div>
+
+          <div id="three-canvas-container"></div>
+        </div>
+
+        <!-- RIGHT PANEL: Inspector -->
+        <div class="right-panel">
+          <div class="panel-header">
+            <span>ИНСПЕКТОР ЭЛЕМЕНТА</span>
+            <button class="btn" id="btn-focus-selected" style="padding: 2px 8px; font-size: 11px;" disabled>🔍 Фокус</button>
+          </div>
+
+          <div class="prop-body" id="inspector-body">
+            <div style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 12px;">
+              Кликните по любому элементу в 3D сцене для просмотра его свойств и Pset'ов
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Bottom Drawer: Pivot Table & Defects -->
+      <div class="bottom-drawer">
+        <div class="tab-headers">
+          <button class="tab-btn active" id="tab-pivot-btn">📊 Сводная таблица по категориям</button>
+          <button class="tab-btn" id="tab-defects-btn">⚠️ Элементы БЕЗ атрибута (Дефекты)</button>
+        </div>
+
+        <div class="table-container" id="tab-pivot-content">
+          <table id="table-pivot">
+            <thead>
+              <tr>
+                <th>Категория / Класс IFC</th>
+                <th>Всего эл-тов</th>
+                <th>С атрибутом</th>
+                <th>С атрибутом %</th>
+                <th>БЕЗ атрибута (дефекты)</th>
+                <th>БЕЗ атрибута %</th>
+                <th>Сумма значений</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-pivot">
+              <tr>
+                <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 20px;">
+                  Выберите атрибут в левой колонке для построения сводки
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-container" id="tab-defects-content" style="display: none;">
+          <table id="table-defects">
+            <thead>
+              <tr>
+                <th>GUID элемента</th>
+                <th>Класс IFC</th>
+                <th>Имя элемента</th>
+                <th>Тип элемента</th>
+                <th>Действие</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-defects">
+              <tr>
+                <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 20px;">
+                  Нет данных
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Drag & Drop Overlay -->
+    <div class="dropzone-overlay" id="dropzone">
+      <div style="font-size: 48px;">📂</div>
+      <div style="font-size: 18px; font-weight: 700;">Перетащите IFC файл сюда для анализа</div>
+      <div style="font-size: 13px; color: var(--text-muted);">Поддерживаются форматы IFC2X3, IFC4, IFC4X3</div>
+    </div>
+
+    <!-- Progress Modal -->
+    <div class="progress-overlay" id="progress-modal" style="display: none;">
+      <div class="progress-box">
+        <div style="font-weight: 700; font-size: 14px;" id="progress-title">Обработка IFC...</div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <div style="font-size: 12px; color: #38bdf8;" id="progress-text">Инициализация...</div>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

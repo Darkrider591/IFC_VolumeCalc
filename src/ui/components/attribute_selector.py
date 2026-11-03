@@ -36,7 +36,7 @@ class AttributeSelector(QFrame):
         # Header title
         header_layout = QHBoxLayout()
         title_label = QLabel("Атрибуты модели")
-        title_label.setStyleSheet("font-size: 14px; font-weight: bold; color: #F8FAFC;")
+        title_label.setObjectName("sectionTitle")
         header_layout.addWidget(title_label)
 
         self.count_badge = QLabel("0")
@@ -47,7 +47,7 @@ class AttributeSelector(QFrame):
 
         # Search box
         self.search_input = QLineEdit()
-        self.search_input.setPlaceholderText("🔍 Поиск свойства или набора...")
+        self.search_input.setPlaceholderText("Поиск свойства или набора...")
         self.search_input.setClearButtonEnabled(True)
         self.search_input.textChanged.connect(self._apply_filter)
         layout.addWidget(self.search_input)

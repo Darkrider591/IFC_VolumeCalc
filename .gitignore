@@ -6,9 +6,15 @@ __pycache__/
 # PyInstaller & Build artifacts
 build/
 dist/
+dist_v2/
 _versions/
 *.exe
 *.spec
+
+# Node / Electron viewer
+node_modules/
+viewer_app/node_modules/
+viewer_app/dist/
 
 # Testing & Coverage
 .pytest_cache/

@@ -28,7 +28,17 @@ class SceneManager:
 
     def clear(self):
         """Clear all meshes from scene and reset internal mappings."""
-        self.plotter.clear()
+        for actor in list(self.actors.values()):
+            try:
+                self.plotter.remove_actor(actor, render=False)
+            except Exception:
+                pass
+        if self.selection_actor:
+            try:
+                self.plotter.remove_actor(self.selection_actor, render=False)
+            except Exception:
+                pass
+
         self.actors.clear()
         self.actor_to_guid.clear()
         self.original_actor_props.clear()
@@ -36,14 +46,19 @@ class SceneManager:
         self.selection_actor = None
         self.geometry = None
 
+        # Ensure VTK lights are always enabled
+        try:
+            if hasattr(self.plotter, "renderer") and self.plotter.renderer is not None:
+                lights = self.plotter.renderer.GetLights()
+                if lights is None or lights.GetNumberOfItems() == 0:
+                    self.plotter.enable_lightkit()
+        except Exception:
+            pass
+
     def load_geometry(self, geometry: LoadedGeometry):
         """Populate the 3D scene with the loaded geometry meshes."""
         self.clear()
         self.geometry = geometry
-
-        # Disable rendering updates during bulk additions for speed
-        render_window = self.plotter.render_window
-        render_window.SetOffScreenRendering(False)
 
         for guid, elem in geometry.elements.items():
             # Skip spatial elements or helper objects from default solid view if needed
@@ -73,6 +88,8 @@ class SceneManager:
             }
 
         self.plotter.reset_camera()
+        self.plotter.reset_camera_clipping_range()
+        self.plotter.render()
 
     def get_guid_from_actor(self, actor: Any) -> Optional[str]:
         """Lookup element GUID by its VTK actor."""

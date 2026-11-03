@@ -38,13 +38,13 @@ class MissingElementsView(QWidget):
         toolbar.addStretch()
 
         self.search_input = QLineEdit()
-        self.search_input.setPlaceholderText("🔍 Поиск по GUID, имени, классу...")
+        self.search_input.setPlaceholderText("Поиск по GUID, имени, классу...")
         self.search_input.setClearButtonEnabled(True)
         self.search_input.setFixedWidth(260)
         self.search_input.textChanged.connect(self._filter_table)
         toolbar.addWidget(self.search_input)
 
-        self.copy_btn = QPushButton("📋 Копировать выбранные GUID")
+        self.copy_btn = QPushButton("Копировать выбранные GUID")
         self.copy_btn.setObjectName("secondaryBtn")
         self.copy_btn.clicked.connect(self._copy_selected_guids)
         toolbar.addWidget(self.copy_btn)
